@@ -1,0 +1,187 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --pos-bg: #0f0f1a;
+  --pos-card: rgba(30, 30, 50, 0.65);
+  --pos-surface: rgba(40, 40, 70, 0.5);
+  --pos-accent: #00d4ff;
+  --pos-accent2: #a855f7;
+  --pos-success: #10b981;
+  --pos-danger: #ef4444;
+  --pos-warning: #f59e0b;
+  --pos-text: #e2e8f0;
+  --pos-muted: #94a3b8;
+}
+
+html.light {
+  --pos-bg: #f8f9fa;
+  --pos-card: rgba(255, 255, 255, 0.85);
+  --pos-surface: rgba(243, 244, 246, 0.85);
+  --pos-accent: #0891b2;
+  --pos-accent2: #9333ea;
+  --pos-success: #059669;
+  --pos-danger: #dc2626;
+  --pos-warning: #d97706;
+  --pos-text: #1f2937;
+  --pos-muted: #6b7280;
+}
+
+body {
+  box-sizing: border-box;
+  font-family: 'Space Grotesk', sans-serif;
+  user-select: none;
+}
+
+.mono {
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.glass {
+  background: var(--pos-card);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+html.light .glass {
+  border-color: rgba(0, 0, 0, 0.08);
+}
+
+.glass-hover {
+  transition: all 0.2s ease;
+}
+
+.glass-hover:hover {
+  background: rgba(40, 40, 70, 0.8);
+  border-color: rgba(0, 212, 255, 0.3);
+}
+
+html.light .glass-hover:hover {
+  background: rgba(243, 244, 246, 1);
+  border-color: rgba(8, 145, 178, 0.3);
+}
+
+.glow-accent {
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);
+}
+
+html.light .glow-accent {
+  box-shadow: 0 0 20px rgba(8, 145, 178, 0.3);
+}
+
+.glow-success {
+  box-shadow: 0 0 20px rgba(16, 185, 129, 0.4);
+}
+
+html.light .glow-success {
+  box-shadow: 0 0 20px rgba(5, 150, 105, 0.4);
+}
+
+.btn-press {
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.btn-press:active {
+  transform: scale(0.96);
+}
+
+.slide-up {
+  animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pop-in {
+  animation: popIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes popIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.shake {
+  animation: shake 0.4s ease-in-out;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(30, 30, 50, 0.3);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 212, 255, 0.3);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 212, 255, 0.5);
+}
+
+html.light ::-webkit-scrollbar-track {
+  background: rgba(243, 244, 246, 0.5);
+}
+
+html.light ::-webkit-scrollbar-thumb {
+  background: rgba(8, 145, 178, 0.3);
+}
+
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: rgba(8, 145, 178, 0.5);
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-receipt, #printable-receipt * {
+    visibility: visible;
+  }
+  #printable-receipt {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 80mm;
+    margin: 0;
+    padding: 10px;
+    background: white !important;
+    color: black !important;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .no-print {
+    display: none !important;
+  }
+  @page {
+    margin: 0;
+    size: 80mm auto;
+  }
+}
