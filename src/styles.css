@@ -36,6 +36,46 @@ body {
   user-select: none;
 }
 
+.input {
+  background-color: var(--bg50);
+  border: none;
+  border-bottom: 2.5px solid;
+  border-bottom-color: #7f7f7f7f;
+  border-radius: 7px;
+  padding: 3px 5px 3px 8px;
+  outline: medium;
+  width: 100%;
+  color: var(--text);
+  transition: 100ms, border 0s;
+  box-shadow: 0 1px 2px var(--s3d);
+}
+
+.input:hover {
+  background: var(--cm);
+}
+
+.input:focus {
+  background-color: var(--bg);
+  background-clip: padding-box, border-box;
+  background-origin: padding-box, border-box;
+  background-image: linear-gradient(var(--bg), var(--bg)), linear-gradient(90deg, var(--theme-1), var(--theme-2));
+  border-bottom-color: transparent;
+  box-shadow: 0 1px 10px var(--s3d);
+  opacity: 1;
+}
+
+input.foc {
+  display: block;
+  height: 0;
+  width: 0;
+  opacity: 0;
+  padding: 0;
+  margin: 0;
+  border: none;
+  outline: none;
+  background: none;
+}
+
 .mono {
   font-family: 'JetBrains Mono', monospace;
 }
@@ -98,6 +138,7 @@ html.light .glow-success {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -113,6 +154,7 @@ html.light .glow-success {
     opacity: 0;
     transform: scale(0.85);
   }
+
   100% {
     opacity: 1;
     transform: scale(1);
@@ -124,9 +166,19 @@ html.light .glow-success {
 }
 
 @keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
+
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-5px);
+  }
+
+  75% {
+    transform: translateX(5px);
+  }
 }
 
 ::-webkit-scrollbar {
@@ -163,9 +215,12 @@ html.light ::-webkit-scrollbar-thumb:hover {
   body * {
     visibility: hidden;
   }
-  #printable-receipt, #printable-receipt * {
+
+  #printable-receipt,
+  #printable-receipt * {
     visibility: visible;
   }
+
   #printable-receipt {
     position: absolute;
     left: 0;
@@ -177,9 +232,11 @@ html.light ::-webkit-scrollbar-thumb:hover {
     color: black !important;
     font-family: 'JetBrains Mono', monospace;
   }
+
   .no-print {
     display: none !important;
   }
+
   @page {
     margin: 0;
     size: 80mm auto;

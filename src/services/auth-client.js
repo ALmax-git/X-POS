@@ -14,8 +14,12 @@ export class AuthClient {
       options.getToken || (() => localStorage.getItem("pos_auth_token"));
     this.onUnauthorized = options.onUnauthorized || null;
     this.fetchFn = options.fetchFn || window.fetch.bind(window);
+    this.init();
   }
 
+  init() {
+    // console.log(911);
+  }
   /**
    * Helper to execute HTTP requests with authorization header & interceptors
    */
@@ -118,12 +122,12 @@ export class AuthClient {
   async login({
     email,
     password,
-    device_name,
+    terminal_token,
     abilities = ["pos:access", "pos:transactions", "pos:offline-sync"],
   }) {
     return this.request("/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password, device_name, abilities }),
+      body: JSON.stringify({ email, password, terminal_token, abilities }),
     });
   }
 
@@ -131,15 +135,20 @@ export class AuthClient {
    * POST /v1/auth/register-device
    * Register the current terminal before first-user or first-run login
    */
-  async registerDevice({
-    email,
-    password,
-    device_name,
-    abilities = ["pos:access", "pos:transactions", "pos:offline-sync"],
-  }) {
+  async registerDevice({ code, is_safe, finger_print, client, runtime }) {
     return this.request("/auth/register-device", {
       method: "POST",
-      body: JSON.stringify({ email, password, device_name, abilities }),
+      body: JSON.stringify({ code, is_safe, finger_print, client, runtime }),
+    });
+  }
+  /**
+   * POST /v1/auth/register-device
+   * Register the current terminal before first-user or first-run login
+   */
+  async activate_and_load_data({ terminal_token }) {
+    return this.request("/auth/device-activation", {
+      method: "POST",
+      body: JSON.stringify({ terminal_token }),
     });
   }
 

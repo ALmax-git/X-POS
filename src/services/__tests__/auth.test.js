@@ -193,18 +193,18 @@ describe("Core-X Auth Integration Suite", () => {
       app.orderDiscount = 0;
       app.showToast = vi.fn();
       app.playSound = vi.fn();
-      app.syncCurrentCartState = vi.fn();
+      app.sync_current_cart_state = vi.fn();
       app.submitSale = vi.fn().mockRejectedValue(new Error("offline"));
 
       await app.processCheckout();
 
       expect(app.products[0].available_stock).toBe(1);
-      expect(app.pendingSales).toHaveLength(1);
+      expect(app.pending_sales).toHaveLength(1);
     });
 
     it("records duplicate-sale conflicts and removes them from the retry queue", async () => {
       const app = posApp();
-      app.pendingSales = [
+      app.pending_sales = [
         { transaction_id: "dup-1", products: [{ id: 1, quantity: 1 }] },
       ];
       app.authStore = { token: "tkn" };
@@ -215,16 +215,16 @@ describe("Core-X Auth Integration Suite", () => {
       );
       app.showToast = vi.fn();
 
-      await app.syncPendingSales();
+      await app.syncpending_sales();
 
-      expect(app.pendingSales).toHaveLength(0);
+      expect(app.pending_sales).toHaveLength(0);
       expect(app.syncConflicts).toHaveLength(1);
       expect(app.syncConflicts[0].reason).toBe("duplicate_sale");
     });
 
     it("records stale-stock conflicts without requeuing the sale", async () => {
       const app = posApp();
-      app.pendingSales = [
+      app.pending_sales = [
         { transaction_id: "stock-1", products: [{ id: 2, quantity: 3 }] },
       ];
       app.authStore = { token: "tkn" };
@@ -238,9 +238,9 @@ describe("Core-X Auth Integration Suite", () => {
       );
       app.showToast = vi.fn();
 
-      await app.syncPendingSales();
+      await app.syncpending_sales();
 
-      expect(app.pendingSales).toHaveLength(0);
+      expect(app.pending_sales).toHaveLength(0);
       expect(app.syncConflicts).toHaveLength(1);
       expect(app.syncConflicts[0].reason).toBe("stock_conflict");
     });

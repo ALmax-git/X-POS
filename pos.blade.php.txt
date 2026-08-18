@@ -710,7 +710,7 @@
                             </template>
                         </div>
                         <div class="mt-4 grid grid-cols-3 gap-2">
-                            <template x-for="n in [1,2,3,4,5,6,7,8,9,'C',0,'✓']" :key="n"><button class="glass glass-hover btn-press rounded-xl py-3 text-lg font-medium" @click="handlePinInput(n)" x-text="n"></button>
+                            <template x-for="n in [1,2,3,4,5,6,7,8,9,'C',0,'✓']" :key="n"><button class="glass glass-hover btn-press rounded-xl py-3 text-lg font-medium" @click="pin_input(n)" x-text="n"></button>
                             </template>
                         </div>
                     </div>
@@ -1315,7 +1315,7 @@
                     // refresh scanner 
                     refreshScanner() {
                         if (this.scanMode) {
-                            Livewire.dispatch('pos-resetScanner');
+                            Livewire.dispatch('pos-reset_scanner');
                             this.showToast(
                                 "info",
                                 "Scanner Refreshed",
@@ -1495,7 +1495,7 @@
 
                         // Dispatch print receipt if required
                         if (print_recpt) {
-                            Livewire.dispatch('pos-printReceipt', res.data.uuid);
+                            Livewire.dispatch('pos-print_receipt', res.data.uuid);
                         }
 
                         // Update shift stats
@@ -1565,7 +1565,7 @@
                     },
 
                     // Handle PIN Input
-                    handlePinInput(input) {
+                    pin_input(input) {
                         if (input === "C") {
                             this.pinEntry = "";
                         } else if (input === "✓") {

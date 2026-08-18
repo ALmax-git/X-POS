@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/plugin-sql": "^2.4.0",
     "alpinejs": "^3.14.8",
     "jsqr": "^1.4.0"
   },

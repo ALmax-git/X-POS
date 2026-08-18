@@ -12,7 +12,7 @@
   <body
     class="h-full overflow-hidden bg-pos-bg text-pos-text transition-colors duration-200"
   >
-    <div class="flex h-full flex-col" x-data="posApp()" x-init="init()">
+    <div class="flex h-full flex-col" x-data="posApp()" x-init="load_stock()">
       <!-- Top Header -->
       <header
         class="glass flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-4 py-3"
@@ -78,7 +78,7 @@
               type="text"
               placeholder="Search product name or price..."
               x-model="search"
-              class="w-full rounded-xl border border-white/10 bg-pos-surface/60 py-2 pl-9 pr-4 text-sm text-pos-text placeholder-pos-muted focus:border-pos-accent focus:outline-none focus:ring-1 focus:ring-pos-accent transition-all"
+              class="w-full rounded-xl border border-white/10 input py-2 pl-9 pr-4 text-sm text-pos-text placeholder-pos-muted focus:border-pos-accent focus:outline-none focus:ring-1 focus:ring-pos-accent transition-all"
             />
           </div>
         </div>
@@ -168,7 +168,7 @@
 
           <button
             class="glass glass-hover btn-press flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-pos-text"
-            @click="openPendingSalesModal()"
+            @click="openpending_salesModal()"
           >
             <svg
               class="h-4 w-4 text-pos-warning"
@@ -216,15 +216,15 @@
               <div
                 class="flex h-6 w-6 items-center justify-center rounded-full bg-pos-accent/20 text-pos-accent font-bold"
               >
-                <span x-text="activeUser.name.charAt(0)"></span>
+                <span x-text="authStore.staff.name.charAt(0)"></span>
               </div>
               <div class="text-left leading-tight hidden sm:block">
                 <span
-                  x-text="activeUser.name"
+                  x-text="authStore.staff.name"
                   class="block font-bold text-pos-text"
                 ></span>
                 <span
-                  x-text="activeUser.role || 'Cashier'"
+                  x-text="authStore.staff.role || 'Cashier'"
                   class="block text-[10px] text-pos-muted"
                 ></span>
               </div>
@@ -264,8 +264,8 @@
                   >
                   <select
                     x-model="scannerMode"
-                    @change="resetScanner()"
-                    class="rounded-lg border border-white/10 bg-pos-surface/60 px-3 py-1.5 text-xs font-semibold text-pos-text focus:border-pos-accent focus:outline-none"
+                    @change="reset_scanner()"
+                    class="rounded-lg border border-white/10 input px-3 py-1.5 text-xs font-semibold text-pos-text focus:border-pos-accent focus:outline-none"
                   >
                     <option value="barcode">📊 Barcode</option>
                     <option value="qrcode">🔲 QR Code</option>
@@ -280,7 +280,7 @@
                   >
                   <select
                     x-model="selectedCamera"
-                    class="rounded-lg border border-white/10 bg-pos-surface/60 px-3 py-1.5 text-xs font-semibold text-pos-text focus:border-pos-accent focus:outline-none"
+                    class="rounded-lg border border-white/10 input px-3 py-1.5 text-xs font-semibold text-pos-text focus:border-pos-accent focus:outline-none"
                   >
                     <template x-for="cam in availableCameras" :key="cam.id">
                       <option
@@ -315,7 +315,7 @@
                   x-model="manualBarcode"
                   @keydown.enter="scanBarcode()"
                   placeholder="Scan barcode/QR or type here (F2)..."
-                  class="flex-1 rounded-lg border border-white/10 bg-pos-bg/70 px-3 py-2 text-xs mono font-semibold text-pos-text placeholder-pos-muted focus:border-pos-accent focus:outline-none focus:ring-1 focus:ring-pos-accent transition-all"
+                  class="flex-1 rounded-lg border border-white/10 input px-3 py-2 text-xs mono font-semibold text-pos-text placeholder-pos-muted focus:border-pos-accent focus:outline-none focus:ring-1 focus:ring-pos-accent transition-all"
                 />
                 <button
                   type="button"
@@ -597,7 +597,7 @@
                   >
                     <span
                       class="mono text-sm font-bold text-pos-text"
-                      x-text="config.currency + product.sale_price.toFixed(2)"
+                      x-text="config.currency + product.sale_price"
                     ></span>
                     <button
                       class="flex h-7 w-7 items-center justify-center rounded-lg bg-pos-accent/20 text-pos-accent transition-colors group-hover:bg-pos-accent group-hover:text-white"
@@ -705,7 +705,7 @@
               <button
                 type="button"
                 title="Create New Cart"
-                @click="createNewCart()"
+                @click="create_cart()"
                 class="flex h-7 w-7 items-center justify-center rounded-lg bg-pos-accent/20 text-pos-accent transition-colors hover:bg-pos-accent-hover:text-white"
               >
                 <svg
@@ -726,14 +726,14 @@
                 <div class="flex items-center gap-1">
                   <button
                     type="button"
-                    @click="switchCart(idx)"
+                    @click="switch_cart(idx)"
                     class="rounded-full border px-2.5 py-1 text-[10px] font-semibold whitespace-nowrap"
                     :class="activeCartIndex === idx ? 'border-pos-accent bg-pos-accent/20 text-pos-accent' : 'border-white/10 text-pos-muted'"
                     x-text="(basket.customer_name || 'Basket') + ' ' + (idx + 1)"
                   ></button>
                   <button
                     type="button"
-                    @click="deleteCart(idx)"
+                    @click="delete_cart(idx)"
                     class="text-pos-muted hover:text-pos-danger transition-colors p-1 rounded-lg hover:bg-pos-danger/20"
                     title="Delete cart"
                   >
@@ -761,69 +761,44 @@
             <div class="grid grid-cols-2 gap-2">
               <input
                 type="text"
-                placeholder="Customer Name..."
-                x-model="customer_name"
-                class="rounded-lg border border-white/10 bg-pos-bg/50 py-1 px-2.5 text-xs text-pos-text placeholder-pos-muted focus:outline-none"
+                placeholder="Phone Number..."
+                x-model="customer_phone"
+                class="rounded-lg border border-white/10 input py-1 px-2.5 text-xs text-pos-text placeholder-pos-muted focus:outline-none"
               />
               <input
                 type="text"
-                placeholder="Phone Number..."
-                x-model="customer_phone"
-                class="rounded-lg border border-white/10 bg-pos-bg/50 py-1 px-2.5 text-xs text-pos-text placeholder-pos-muted focus:outline-none"
+                readonly="yes"
+                placeholder="Customer Name..."
+                x-model="customer_name"
+                class="rounded-lg border border-white/10 input py-1 px-2.5 text-xs text-pos-text placeholder-pos-muted focus:outline-none"
               />
             </div>
           </div>
 
           <!-- Cart Items List -->
           <div class="flex-1 overflow-y-auto p-4 space-y-2.5">
-            <template x-for="(item, index) in cart" :key="item.id">
+            <template x-for="(item, index) in cart" :key="item.id || index">
               <div
-                class="glass flex items-center justify-between rounded-xl p-2.5 slide-up"
+                x-data="{total_qty: 0}"
+                class="glass flex flex-col gap-2 rounded-xl p-3 slide-up border border-pos-surface/40"
               >
-                <div class="min-w-0 flex-1 pr-2">
-                  <h4
-                    class="truncate text-xs font-semibold text-pos-text"
-                    x-text="item.name"
-                  ></h4>
-                  <p
-                    class="mono text-[11px] text-pos-muted"
-                    x-text="config.currency + item.sale_price.toFixed(2) + ' each'"
-                  ></p>
-                </div>
-
-                <div class="flex items-center gap-2">
-                  <!-- Quantity controls -->
-                  <div
-                    class="flex items-center rounded-lg bg-pos-surface/60 p-0.5"
-                  >
-                    <button
-                      @click="updateQuantity(index, -1)"
-                      class="flex h-6 w-6 items-center justify-center rounded-md text-pos-muted hover:bg-pos-card hover:text-pos-text"
-                    >
-                      -
-                    </button>
-                    <span
-                      class="w-6 text-center mono text-xs font-bold text-pos-text"
-                      x-text="item.quantity"
-                    ></span>
-                    <button
-                      @click="updateQuantity(index, 1)"
-                      class="flex h-6 w-6 items-center justify-center rounded-md text-pos-muted hover:bg-pos-card hover:text-pos-text"
-                    >
-                      +
-                    </button>
+                <!-- Top Row: Name, Unit Price & Delete Button -->
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0 flex-1">
+                    <h4
+                      class="truncate text-xs font-semibold text-pos-text"
+                      x-text="item.name"
+                    ></h4>
+                    <p
+                      class="mono text-[11px] text-pos-muted"
+                      x-text="`${config.currency}${item.sale_price.toFixed(2)} each`"
+                    ></p>
                   </div>
 
-                  <!-- Item Total -->
-                  <span
-                    class="w-14 text-right mono text-xs font-bold text-pos-accent"
-                    x-text="config.currency + (item.sale_price * item.quantity).toFixed(2)"
-                  ></span>
-
-                  <!-- Remove Button -->
                   <button
                     @click="removeFromCart(index)"
-                    class="text-pos-muted hover:text-pos-danger p-1"
+                    class="text-pos-muted hover:text-pos-danger p-1 rounded-md transition-colors"
+                    title="Remove Item"
                   >
                     <svg
                       class="h-3.5 w-3.5"
@@ -839,6 +814,94 @@
                       />
                     </svg>
                   </button>
+                </div>
+
+                <!-- Optional: Sale Units / Packaging Badges -->
+                <template x-if="item.sale_units && item.sale_units.length">
+                  <div class="flex flex-wrap gap-1">
+                    <template x-for="park in item.sale_units" :key="park.code">
+                      <div class="w-full flex justify-between">
+                        <div
+                          class="inline-flex items-center gap-1 rounded bg-pos-surface/60 px-1.5 py-0.5 text-[10px] mono text-pos-muted"
+                        >
+                          <span x-text="park.label"></span>
+                          <span
+                            class="font-bold text-pos-text"
+                            x-text="`x${park.quantity}`"
+                          ></span>
+                        </div>
+                        <div x-data="{qty:0,}">
+                          <div
+                            class="flex items-center rounded-lg bg-pos-surface/60 p-0.5"
+                          >
+                            <button
+                              @click="updateQuantity(index, -park.quantity); --qty; total_qty -= park.quantity;"
+                              class="flex h-6 w-6 items-center justify-center rounded-md text-pos-muted hover:bg-pos-card hover:text-pos-text transition-colors"
+                            >
+                              -
+                            </button>
+                            <span
+                              class="w-6 text-center mono text-xs font-bold text-pos-text"
+                              x-text="qty"
+                            ></span>
+                            <button
+                              @click="updateQuantity(index, +park.quantity); ++qty; total_qty += park.quantity"
+                              class="flex h-6 w-6 items-center justify-center rounded-md text-pos-muted hover:bg-pos-card hover:text-pos-text transition-colors"
+                            >
+                              +
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </template>
+                  </div>
+                </template>
+
+                <!-- Bottom Row: Discount, Quantity Controls & Subtotal -->
+                <div
+                  class="flex items-center justify-between gap-2 pt-1 border-t border-pos-surface/30"
+                >
+                  <!-- Discount Input -->
+                  <div class="w-20">
+                    <input
+                      type="number"
+                      min="0"
+                      placeholder="Disc."
+                      x-model.number="item.discount"
+                      class="w-full rounded-md glass px-2 py-1 text-[11px] mono text-pos-text border border-pos-surface/50 focus:outline-none focus:ring-1 focus:ring-pos-accent placeholder:text-pos-muted"
+                    />
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <!-- Quantity Controls -->
+                    <div
+                      class="flex items-center rounded-lg bg-pos-surface/60 p-0.5"
+                    >
+                      <button
+                        x-bind:disabled="item.quantity <= total_qty && total_qty != 0"
+                        @click="updateQuantity(index, -1);"
+                        class="flex h-6 w-6 items-center justify-center rounded-md text-pos-muted hover:bg-pos-card hover:text-pos-text transition-colors"
+                      >
+                        -
+                      </button>
+                      <span
+                        class="w-6 text-center mono text-xs font-bold text-pos-text"
+                        x-text="item.quantity"
+                      ></span>
+                      <button
+                        @click="updateQuantity(index, 1);"
+                        class="flex h-6 w-6 items-center justify-center rounded-md text-pos-muted hover:bg-pos-card hover:text-pos-text transition-colors"
+                      >
+                        +
+                      </button>
+                    </div>
+
+                    <!-- Calculated Subtotal (Minus Discount) -->
+                    <span
+                      class="min-w-[3.5rem] text-right mono text-xs font-bold text-pos-accent"
+                      x-text="config.currency + Math.max(0, (item.sale_price * item.quantity) - (item.discount || 0)).toFixed(2)"
+                    ></span>
+                  </div>
                 </div>
               </div>
             </template>
@@ -978,10 +1041,7 @@
             <h2 class="text-lg font-bold text-pos-text">
               Core-X POS Authentication
             </h2>
-            <p
-              class="text-xs text-pos-muted"
-              x-text="authStore?.session_status"
-            >
+            <p class="text-xs text-pos-muted">
               Offline-First Point of Sale Terminal
             </p>
           </div>
@@ -1015,12 +1075,12 @@
 
           <!-- Lock Screen Quick Unlock Notice -->
           <div
-            x-show="authStore?.is_locked && authStore?.session_status !== 'reauth_required' && authStore?.token"
+            x-show="authStore?.is_locked && authStore?.session_status !== 'reauth_required' && authStore?.terminal_token && authStore?.is_activated"
             class="rounded-xl bg-pos-accent/10 border border-pos-accent/30 p-3 text-xs text-pos-accent flex items-center justify-between"
           >
             <div>
               <span class="font-bold block text-pos-text"
-                >Session Locked for <span x-text="activeUser.name"></span
+                >Session Locked for <span x-text="authStore.staff.name"></span
               ></span>
               <span class="text-[11px] text-pos-muted"
                 >Cached session token active</span
@@ -1041,46 +1101,15 @@
           ></div>
 
           <div
-            x-show="staffs.length"
-            class="rounded-xl border border-white/10 bg-pos-surface/50 p-3 text-xs text-pos-muted"
-          >
-            <div class="mb-2 flex items-center justify-between">
-              <span class="font-semibold text-pos-text">Available Staff</span>
-              <span class="text-[10px] text-pos-accent">Loaded from API</span>
-            </div>
-            <div class="space-y-2">
-              <template x-for="staff in staffs" :key="staff.id">
-                <button
-                  type="button"
-                  @click="switchUser(staff)"
-                  class="flex w-full items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-left transition-colors hover:border-pos-accent/50"
-                >
-                  <span>
-                    <span
-                      class="block font-semibold text-pos-text"
-                      x-text="staff.name"
-                    ></span>
-                    <span
-                      class="block text-[10px] text-pos-muted"
-                      x-text="staff.role"
-                    ></span>
-                  </span>
-                  <span class="text-[10px] text-pos-accent">Select</span>
-                </button>
-              </template>
-            </div>
-          </div>
-
-          <div
-            x-show="catalogError"
+            x-show="catalogError && authStore?.terminal_token  && authStore?.is_activated"
             class="rounded-xl border border-pos-warning/30 bg-pos-warning/10 p-3 text-[11px] text-pos-warning"
             x-text="catalogError"
           ></div>
 
           <!-- Login Form -->
           <form
-            @submit.prevent="handleLoginSubmit()"
-            x-show="authStore?.session_status == 'logged_out'"
+            @submit.prevent="submit_login()"
+            x-show="authStore?.session_status == 'logged_out' && authStore?.terminal_token && authStore?.is_activated"
             class="space-y-4"
           >
             <div>
@@ -1091,7 +1120,7 @@
                 type="email"
                 x-model="email"
                 placeholder="cashier@core-x.almax"
-                class="w-full rounded-xl border border-white/10 bg-black text-white p-2.5 text-xs focus:border-pos-accent focus:outline-none"
+                class="w-full rounded-xl border border-white/10 input text-white p-2.5 text-xs focus:border-pos-accent focus:outline-none"
                 :class="loginErrors.email ? 'border-pos-danger' : ''"
               />
               <template x-if="loginErrors.email">
@@ -1109,6 +1138,7 @@
               <input
                 type="password"
                 x-model="password"
+                autocomplete="off"
                 placeholder="••••••••"
                 class="w-full rounded-xl border border-white/10 bg-black p-2.5 text-xs text-white focus:border-pos-accent focus:outline-none"
                 :class="loginErrors.password ? 'border-pos-danger' : ''"
@@ -1154,23 +1184,202 @@
           <!-- Register Device Form -->
           <form
             @submit.prevent="register_device()"
-            x-show="false"
+            x-show="!authStore?.terminal_token"
             class="space-y-4"
           >
             <div>
-              <label class="block text-xs font-semibold text-pos-muted mb-1"
-                >OTP</label
-              >
-              <input
-                type="password"
-                x-model="password"
-                placeholder="••••••••"
-                class="w-full rounded-xl border border-white/10 bg-black p-2.5 text-xs text-white focus:border-pos-accent focus:outline-none"
-                :class="loginErrors.password ? 'border-pos-danger' : ''"
-              />
-              <span class="text-[10px] text-pos-muted mt-0.5 block"
-                >An OPT is sent to your client email address</span
-              >
+              <!-- Camera Device Selection -->
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-semibold text-pos-muted"
+                  >Camera:</label
+                >
+                <select
+                  x-model="selectedCamera"
+                  class="rounded-lg border border-white/10 input px-3 py-1.5 text-xs font-semibold text-pos-text focus:border-pos-accent focus:outline-none"
+                >
+                  <template x-for="cam in availableCameras" :key="cam.id">
+                    <option
+                      :value="cam.id"
+                      x-text="cam.label || 'Camera: ' + cam.id.slice(0, 8)"
+                    ></option>
+                  </template>
+                </select>
+              </div>
+              <!-- Cyberpunk Camera Preview -->
+              <div x-show="cameraScannerEnabled" x-transition class="space-y-3">
+                <div
+                  class="relative mx-auto w-full max-w-sm overflow-hidden rounded-2xl border border-cyan-400/30 bg-gradient-to-br from-slate-950 via-black to-slate-900 shadow-[0_0_40px_rgba(34,211,238,.15)]"
+                >
+                  <!-- Camera -->
+                  <video
+                    id="device-register-preview"
+                    class="h-72 w-full object-cover"
+                    autoplay
+                    playsinline
+                    muted
+                  ></video>
+
+                  <!-- Dark HUD overlay -->
+                  <div
+                    class="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-cyan-950/10"
+                  ></div>
+
+                  <!-- Grid -->
+                  <div
+                    class="pointer-events-none absolute inset-0 opacity-20"
+                    style="
+                      background-image:
+                        linear-gradient(
+                          rgba(34, 211, 238, 0.15) 1px,
+                          transparent 1px
+                        ),
+                        linear-gradient(
+                          90deg,
+                          rgba(34, 211, 238, 0.15) 1px,
+                          transparent 1px
+                        );
+                      background-size: 24px 24px;
+                    "
+                  ></div>
+
+                  <!-- Animated scan line -->
+                  <div
+                    class="pointer-events-none absolute inset-x-4 top-0 h-1 rounded-full bg-gradient-to-r from-transparent via-cyan-300 to-transparent shadow-[0_0_18px_#22d3ee] animate-[scan_2.8s_linear_infinite]"
+                  ></div>
+
+                  <!-- Target frame -->
+                  <div
+                    class="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2"
+                  >
+                    <!-- Glow -->
+                    <div
+                      class="absolute inset-0 rounded-xl border border-cyan-400/20 shadow-[0_0_25px_rgba(34,211,238,.2)]"
+                    ></div>
+
+                    <!-- Corner brackets -->
+                    <div
+                      class="absolute left-0 top-0 h-8 w-8 border-l-4 border-t-4 border-cyan-300"
+                    ></div>
+                    <div
+                      class="absolute right-0 top-0 h-8 w-8 border-r-4 border-t-4 border-cyan-300"
+                    ></div>
+                    <div
+                      class="absolute bottom-0 left-0 h-8 w-8 border-b-4 border-l-4 border-cyan-300"
+                    ></div>
+                    <div
+                      class="absolute bottom-0 right-0 h-8 w-8 border-b-4 border-r-4 border-cyan-300"
+                    ></div>
+
+                    <!-- Center reticle -->
+                    <div
+                      class="absolute left-1/2 top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-cyan-300 bg-cyan-300/20 shadow-[0_0_10px_#22d3ee]"
+                    ></div>
+                  </div>
+
+                  <!-- Top HUD -->
+                  <div
+                    class="absolute left-0 right-0 top-0 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent px-3 py-2 text-[10px] font-mono text-cyan-300"
+                  >
+                    <div class="flex items-center gap-1">
+                      <span
+                        class="h-2 w-2 animate-pulse rounded-full bg-emerald-400"
+                      ></span>
+                      <span>CORE-X V1.0.2</span>
+                    </div>
+                    <div>QR • LIVE</div>
+                  </div>
+
+                  <!-- Bottom HUD -->
+                  <div
+                    class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3"
+                  >
+                    <div
+                      class="mb-1 flex items-center justify-between font-mono text-[11px] text-cyan-300"
+                    >
+                      <span x-text="cameraStatus || 'READY'"></span>
+                      <span>...</span>
+                    </div>
+
+                    <div
+                      class="h-1 w-full overflow-hidden rounded-full bg-white/10"
+                    >
+                      <div
+                        class="h-full w-2/3 animate-pulse rounded-full bg-gradient-to-r from-cyan-400 via-sky-300 to-fuchsia-400"
+                      ></div>
+                    </div>
+
+                    <div
+                      class="mt-2 flex items-center justify-between text-[10px] text-cyan-200/80"
+                    >
+                      <span>MODE: CODE</span>
+                      <span>•••</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Cyberpunk status card -->
+                <div
+                  class="rounded-xl border border-cyan-400/20 bg-slate-950/80 px-3 py-2 backdrop-blur"
+                >
+                  <div class="flex items-center gap-2">
+                    <div
+                      class="h-2 w-2 animate-pulse rounded-full bg-cyan-400"
+                    ></div>
+                    <p
+                      class="font-mono text-xs tracking-wider text-cyan-300"
+                      x-text="cameraStatus || 'Scanning for QR Code...'"
+                    ></p>
+                  </div>
+                </div>
+
+                <style>
+                  @keyframes scan {
+                    0% {
+                      transform: translateY(12px);
+                      opacity: 0.9;
+                    }
+
+                    50% {
+                      opacity: 1;
+                    }
+
+                    100% {
+                      transform: translateY(250px);
+                      opacity: 0.9;
+                    }
+                  }
+                </style>
+
+                <!-- Status Messages -->
+                <div class="flex items-center justify-between gap-2">
+                  <div class="flex-1">
+                    <p
+                      x-show="cameraStatus"
+                      class="text-[10px] text-pos-success font-semibold flex items-center gap-1"
+                    >
+                      <span>✓</span> <span x-text="cameraStatus"></span>
+                    </p>
+                    <p
+                      x-show="cameraError"
+                      class="text-[10px] text-pos-danger font-semibold flex items-center gap-1"
+                    >
+                      <span>✕</span> <span x-text="cameraError"></span>
+                    </p>
+                    <p
+                      x-show="!cameraStatus && !cameraError"
+                      class="text-[10px] text-pos-muted"
+                    >
+                      Point camera at code...
+                    </p>
+                  </div>
+                  <span
+                    x-show="cameraScannerEnabled"
+                    class="text-[10px] font-semibold text-pos-accent animate-pulse"
+                  >
+                    🔴 Live
+                  </span>
+                </div>
+              </div>
               <template x-if="loginErrors.password">
                 <p
                   class="text-[10px] text-pos-danger mt-1"
@@ -1179,24 +1388,15 @@
               </template>
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-pos-muted mb-1"
-                >Terminal Device Name</label
-              >
-              <input
-                type="text"
-                x-model="otp"
-                placeholder="X-POS Terminal 01"
-                class="w-full rounded-xl border border-white/10 bg-black p-2.5 text-xs text-white font-mono focus:border-pos-accent focus:outline-none"
-              />
-            </div>
-
             <button
               type="submit"
+              x-on:click="init_register_device(true)"
               :disabled="isLoggingIn"
               class="glow-accent btn-press w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pos-accent to-pos-accent2 py-3 text-xs font-bold text-white transition-all disabled:opacity-50"
             >
-              <span x-show="!isLoggingIn">Authenticate & Open Terminal</span>
+              <span x-show="!isLoggingIn"
+                >Authenticate & Register Terminal</span
+              >
               <span x-show="isLoggingIn" class="flex items-center gap-2">
                 <svg
                   class="h-4 w-4 animate-spin text-white"
@@ -1221,6 +1421,188 @@
               </span>
             </button>
           </form>
+          <div
+            x-show="authStore?.terminal_token && !authStore?.is_activated"
+            class="space-y-4"
+          >
+            <div
+              class="max-h-32 space-y-2 overflow-y-auto pr-1"
+              x-show="!authStore.branche?.name"
+            >
+              <template x-for="branche in authStore.branches" :key="branche.id">
+                <button
+                  type="button"
+                  @click="set_device_branche(branche); showLogoutModal = false"
+                  class="flex w-full items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-left transition-colors hover:border-pos-accent/50"
+                >
+                  <span>
+                    <span
+                      class="block font-semibold text-pos-text"
+                      x-text="branche.name"
+                    ></span>
+                    <span
+                      class="block text-[10px] text-pos-muted"
+                      x-text="branche.address"
+                    ></span>
+                  </span>
+                  <span class="text-[10px] text-pos-accent">Use</span>
+                </button>
+              </template>
+            </div>
+            <div
+              class="max-h-32 space-y-2 overflow-y-auto pr-1"
+              x-show="authStore.branche?.name && !authStore.store?.name"
+            >
+              <template x-for="store in authStore.stores" :key="store.id">
+                <button
+                  type="button"
+                  @click="set_device_store(store);"
+                  class="flex w-full items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-left transition-colors hover:border-pos-accent/50"
+                >
+                  <span>
+                    <span
+                      class="block font-semibold text-pos-text"
+                      x-text="store.name"
+                    ></span>
+                    <span
+                      class="block text-[10px] text-pos-muted"
+                      x-text="store.address"
+                    ></span>
+                  </span>
+                  <span class="text-[10px] text-pos-accent">Select</span>
+                </button>
+              </template>
+            </div>
+
+            <div
+              x-show="authStore.staffs.length && authStore.store?.name && !authStore.staff?.name"
+              class="rounded-xl border border-white/10 bg-pos-surface/50 p-3 text-xs text-pos-muted"
+            >
+              <div class="mb-2 flex items-center justify-between">
+                <span class="font-semibold text-pos-text">Available Staff</span>
+                <span class="text-[10px] text-pos-accent">Loaded from API</span>
+              </div>
+              <div class="space-y-2">
+                <template x-for="staff in authStore.staffs" :key="staff.id">
+                  <button
+                    type="button"
+                    @click="set_device_user(staff)"
+                    class="flex w-full items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-left transition-colors hover:border-pos-accent/50"
+                  >
+                    <span>
+                      <span
+                        class="block font-semibold text-pos-text"
+                        x-text="staff.name"
+                      ></span>
+                      <span
+                        class="block text-[10px] text-pos-muted"
+                        x-text="staff.role"
+                      ></span>
+                    </span>
+                    <span class="text-[10px] text-pos-accent">Select</span>
+                  </button>
+                </template>
+              </div>
+            </div>
+            <div
+              class="space-y-4"
+              x-show="authStore.staff?.name && authStore.store?.name && authStore.branche?.name"
+            >
+              <div
+                class="_glass mx-auto max-w-md rounded-2xl border border-white/10 p-6 text-white"
+                x-on:pin-clear.window="pinEntry = ''"
+              >
+                <div class="mb-6 text-center">
+                  <h3 class="text-xl font-semibold tracking-wide">
+                    <span>Verify your PIN</span><br />
+                    <span
+                      class="text-[green]"
+                      x-text="authStore.staff?.name"
+                    ></span>
+                  </h3>
+                  <p class="mt-1 text-sm text-white/60">
+                    <span
+                      >Please enter your current 4-digit PIN to proceed.</span
+                    >
+                  </p>
+                </div>
+
+                <div class="my-6 flex justify-center gap-3">
+                  <template x-for="i in 4" :key="i">
+                    <div
+                      class="flex h-14 w-14 items-center justify-center rounded-xl border border-white/10 text-2xl transition-all duration-200"
+                      :class="pinEntry.length >= i ? 'bg-pos-accent scale-105 border-transparent shadow-[0_0_15px_rgba(var(--accent-rgb),0.5)]' : 'bg-pos-surface'"
+                    >
+                      <span
+                        class="absolute inline-flex h-2 w-2 animate-ping rounded-full bg-white opacity-25"
+                        x-show="pinEntry.length >= i"
+                        x-cloak
+                      ></span>
+                      <span
+                        class="font-bold text-white"
+                        x-show="pinEntry.length >= i"
+                        >•</span
+                      >
+                    </div>
+                  </template>
+                </div>
+
+                <div
+                  class="mt-4 grid grid-cols-3 gap-3"
+                  x-show="!isLoggingIn && authStore.staff"
+                >
+                  <template x-for="n in [1,2,3,4,5,6,7,8,9,'C',0,'✓']" :key="n">
+                    <button
+                      class="_glass btn-press c rounded-xl py-4 transition-all duration-150 focus:outline-none active:scale-95"
+                      type="button"
+                      :class="n === '✓' ? 'bg-emerald-600/30 hover:bg-emerald-600/50 border-emerald-500/30 text-emerald-300' : (n === 'C' ? 'bg-red-600/20 hover:bg-red-600/40 border-red-500/20 text-red-300' : 'bg-white/5 hover:bg-white/10 border-white/5')"
+                      @click="pin_input(n)"
+                      x-text="n"
+                    ></button>
+                  </template>
+                </div>
+              </div>
+            </div>
+            <div>
+              <template x-if="loginErrors.password">
+                <p
+                  class="text-[10px] text-pos-danger mt-1"
+                  x-text="loginErrors.password[0]"
+                ></p>
+              </template>
+            </div>
+            <button
+              type="button"
+              x-show="!authStore.branches.length && !authStore.staffs.length && !authStore.stores.length"
+              x-on:click="activate_and_load_data()"
+              :disabled="isLoggingIn"
+              class="glow-accent btn-press w-full flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pos-accent to-pos-accent2 py-3 text-xs font-bold text-white transition-all disabled:opacity-50"
+            >
+              <span x-show="!isLoggingIn">Activate and Load Data</span>
+              <span x-show="isLoggingIn" class="flex items-center gap-2">
+                <svg
+                  class="h-4 w-4 animate-spin text-white"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    class="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    stroke-width="4"
+                  ></circle>
+                  <path
+                    class="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
+                </svg>
+                Authenticating...
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1263,7 +1645,7 @@
               <span>Active Operator:</span>
               <span
                 class="font-bold text-pos-text"
-                x-text="activeUser.name"
+                x-text="authStore.staff.name"
               ></span>
             </div>
             <div class="flex justify-between text-pos-muted">
@@ -1285,37 +1667,6 @@
 
           <!-- Session Actions List -->
           <div class="space-y-2">
-            <div
-              x-show="staffs.length"
-              class="rounded-xl border border-white/10 bg-pos-surface/50 p-3 text-xs text-pos-muted"
-            >
-              <div class="mb-2 flex items-center justify-between">
-                <span class="font-semibold text-pos-text">Switch Staff</span>
-                <span class="text-[10px] text-pos-accent">API roster</span>
-              </div>
-              <div class="max-h-32 space-y-2 overflow-y-auto pr-1">
-                <template x-for="staff in staffs" :key="staff.id">
-                  <button
-                    type="button"
-                    @click="switchUser(staff); showLogoutModal = false"
-                    class="flex w-full items-center justify-between rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-left transition-colors hover:border-pos-accent/50"
-                  >
-                    <span>
-                      <span
-                        class="block font-semibold text-pos-text"
-                        x-text="staff.name"
-                      ></span>
-                      <span
-                        class="block text-[10px] text-pos-muted"
-                        x-text="staff.role"
-                      ></span>
-                    </span>
-                    <span class="text-[10px] text-pos-accent">Use</span>
-                  </button>
-                </template>
-              </div>
-            </div>
-
             <button
               @click="lockTerminal()"
               class="w-full flex items-center justify-between rounded-xl bg-pos-surface/50 border border-white/10 px-4 py-2.5 text-xs font-semibold text-pos-text hover:bg-pos-surface transition-colors"
@@ -1338,7 +1689,6 @@
               </span>
               <span class="text-[10px] text-pos-muted">Quick Lock</span>
             </button>
-
             <button
               @click="openDevicesModal()"
               class="w-full flex items-center justify-between rounded-xl bg-pos-surface/50 border border-white/10 px-4 py-2.5 text-xs font-semibold text-pos-text hover:bg-pos-surface transition-colors"
@@ -1648,33 +1998,17 @@
           <!-- Cash specific controls -->
           <template x-if="selectedPayment === 'cash'">
             <div class="space-y-3">
-              <!-- Quick Cash Buttons -->
-              <div class="flex gap-1.5 overflow-x-auto">
-                <template x-for="amt in [5, 10, 20, 50, 100]" :key="amt">
-                  <button
-                    @click="quickCash(amt)"
-                    class="rounded-lg bg-pos-surface/80 px-3 py-1.5 text-xs mono font-semibold hover:bg-pos-accent/20 hover:text-pos-accent transition-colors"
-                    x-text="'$' + amt"
-                  ></button>
-                </template>
-                <button
-                  @click="quickCash(total.toFixed(2))"
-                  class="rounded-lg bg-pos-accent/30 text-pos-accent px-3 py-1.5 text-xs font-bold"
-                >
-                  Exact
-                </button>
-              </div>
-
               <!-- Cash Given Input -->
               <div>
-                <label class="text-xs text-pos-muted mb-1 block"
-                  >Cash Tendered ($)</label
-                >
+                <label
+                  class="text-xs text-pos-muted mb-1 block"
+                  x-text="'Cash Tendered (' + config.currency + ')'"
+                ></label>
                 <input
                   type="number"
                   step="0.01"
                   x-model="cashGiven"
-                  class="w-full rounded-xl border border-white/10 bg-pos-bg/80 p-3 mono text-lg font-bold text-pos-text focus:border-pos-accent focus:outline-none"
+                  class="w-full rounded-xl border border-white/10 input p-3 mono text-lg font-bold text-pos-text focus:border-pos-accent focus:outline-none"
                 />
               </div>
 
@@ -1740,6 +2074,7 @@
             :disabled="isProcessing"
             class="glow-success btn-press flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pos-success to-emerald-600 py-3 text-sm font-bold text-white transition-all"
           >
+            <i class="bi bi-arrow-right"></i>
             <span x-show="!isProcessing">Confirm & Submit Sale</span>
             <span x-show="isProcessing" class="flex items-center gap-2">
               <svg
@@ -1956,7 +2291,7 @@
           <!-- Actions -->
           <div class="flex gap-2 no-print">
             <button
-              @click="printReceipt()"
+              @click="print_receipt()"
               class="glow-accent flex-1 rounded-xl bg-pos-accent py-2.5 text-xs font-bold text-white hover:bg-pos-accent/90 transition-colors"
             >
               Print Receipt
@@ -2006,7 +2341,7 @@
                 You have
                 <span
                   class="font-semibold text-pos-accent"
-                  x-text="pendingSales.length"
+                  x-text="pending_sales.length"
                 ></span>
                 sale(s) waiting to be synced to the server.
               </p>
@@ -2026,7 +2361,7 @@
               <span class="text-pos-muted">Pending:</span>
               <span
                 class="font-semibold text-pos-accent"
-                x-text="pendingSales.length + ' transaction(s)'"
+                x-text="pending_sales.length + ' transaction(s)'"
               ></span>
             </div>
           </div>
@@ -2076,7 +2411,7 @@
 
       <!-- Pending Sales Modal -->
       <div
-        x-show="showPendingSalesModal"
+        x-show="pending_sales_modal"
         class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-4 pop-in"
         style="display: none"
       >
@@ -2101,7 +2436,7 @@
               Unsynced Orders
             </h3>
             <button
-              @click="showPendingSalesModal = false"
+              @click="pending_sales_modal = false"
               class="text-pos-muted hover:text-pos-text"
             >
               ✕
@@ -2109,17 +2444,17 @@
           </div>
 
           <div
-            x-show="pendingSales.length === 0"
+            x-show="pending_sales.length === 0"
             class="rounded-xl border border-dashed border-white/10 bg-pos-surface/30 p-4 text-center text-xs text-pos-muted"
           >
             No unsynced sales right now.
           </div>
 
           <div
-            x-show="pendingSales.length"
+            x-show="pending_sales.length"
             class="max-h-72 space-y-2 overflow-y-auto pr-1"
           >
-            <template x-for="(sale, index) in pendingSales" :key="index">
+            <template x-for="(sale, index) in pending_sales" :key="index">
               <div
                 class="rounded-xl border border-white/10 bg-pos-surface/40 p-3 text-xs text-pos-muted"
               >
@@ -2150,13 +2485,13 @@
 
           <div class="flex gap-2">
             <button
-              @click="syncPendingSales(); showPendingSalesModal = false"
+              @click="pending_sales_modal = false"
               class="flex-1 rounded-xl bg-pos-accent py-2.5 text-xs font-bold text-white hover:bg-pos-accent/90 transition-colors"
             >
               Sync Now
             </button>
             <button
-              @click="showPendingSalesModal = false"
+              @click="pending_sales_modal = false"
               class="rounded-xl border border-white/10 bg-pos-surface py-2.5 px-4 text-xs font-semibold text-pos-text"
             >
               Close

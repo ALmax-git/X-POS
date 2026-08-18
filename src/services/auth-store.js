@@ -4,20 +4,27 @@ export class AuthStore {
   constructor(options = {}) {
     this.storage = options.storage || localStorage;
     this.is_online = typeof navigator !== "undefined" ? navigator.onLine : true;
-    this.sync_status = "synced"; // 'synced' | 'syncing' | 'offline' | 'reauth_required'
-    this.session_status = "logged_out"; // 'authenticated' | 'expired' | 'reauth_required' | 'logged_out' | 'locked'
+    this.sync_status = "reauth_required";
+    this.session_status = "logged_out";
     this.token = null;
     this.user = null;
     this.abilities = [];
     this.terminal_name = null;
+    this.terminal_token = "";
     this.device_id = null;
+    this.setup_store = false;
     this.is_locked = false;
     this.is_registered = false;
-    this.is_registering_otp = false;
+    this.is_activated = false;
     this.devices = [];
     this.syncCallback = options.onOfflineSync || null;
-    this.registrationAttempted = false;
-
+    this.staffs = [];
+    this.branches = [];
+    this.stores = [];
+    this.store = null;
+    this.business = null;
+    this.staff = null;
+    this.branche = null;
     this.client = new AuthClient({
       baseUrl: options.baseUrl,
       getToken: () => this.token,
@@ -28,11 +35,7 @@ export class AuthStore {
     this.init();
   }
 
-  /**
-   * Initialize state from storage & set up network listeners
-   */
   init() {
-    // 1. Device Identification
     this.device_id = this.storage.getItem("pos_device_id");
     if (!this.device_id) {
       this.device_id =
@@ -42,14 +45,27 @@ export class AuthStore {
       this.storage.setItem("pos_device_id", this.device_id);
     }
 
-    this.terminal_name =
-      this.storage.getItem("pos_device_name") ||
-      `X-POS Terminal [${this.device_id}]`;
-    this.storage.setItem("pos_device_name", this.terminal_name);
+    const savedStaff = localStorage.getItem("staff");
+    if (savedStaff) {
+      try {
+        this.staff = JSON.parse(savedStaff);
+      } catch (e) {}
+    }
+    const savedStore = localStorage.getItem("store");
+    if (savedStore) {
+      try {
+        this.store = JSON.parse(savedStore);
+      } catch (e) {}
+    }
+    const savedBranche = localStorage.getItem("branche");
+    if (savedBranche) {
+      try {
+        this.branche = JSON.parse(savedBranche);
+      } catch (e) {}
+    }
 
-    // 2. Local Persistence restore
-    this.token = this.storage.getItem("pos_auth_token") || null;
-
+    this.token = localStorage.getItem("pos_auth_token") || null;
+    this.terminal_token = localStorage.getItem("terminal_token") || "";
     const savedUser = this.storage.getItem("pos_auth_user");
     if (savedUser) {
       try {
@@ -73,14 +89,12 @@ export class AuthStore {
     const savedLocked = this.storage.getItem("pos_is_locked");
     this.is_locked = savedLocked === "true";
 
-    // Establish initial session status
     if (this.token && this.user) {
       this.session_status = this.is_locked ? "locked" : "authenticated";
     } else {
       this.session_status = "logged_out";
     }
 
-    // 3. Network Event Listeners
     if (typeof window !== "undefined") {
       this.is_online = navigator.onLine;
       this.updatesync_status();
@@ -90,9 +104,6 @@ export class AuthStore {
     }
   }
 
-  /**
-   * Update internal sync status indicator
-   */
   updatesync_status() {
     if (!this.is_online) {
       this.sync_status = "offline";
@@ -106,9 +117,6 @@ export class AuthStore {
     }
   }
 
-  /**
-   * Network connection recovery listener
-   */
   async handleNetworkChange(online) {
     this.is_online = online;
     this.updatesync_status();
@@ -118,9 +126,6 @@ export class AuthStore {
     }
   }
 
-  /**
-   * Network Reconnection Check (GET /v1/auth/verify)
-   */
   async verifySession() {
     if (!this.token) return false;
 
@@ -131,29 +136,21 @@ export class AuthStore {
       this.session_status = this.is_locked ? "locked" : "authenticated";
       this.sync_status = "synced";
 
-      // Resume background offline data synchronization
       if (this.syncCallback) {
         try {
           await this.syncCallback();
-        } catch (e) {
-          console.error("Offline sync error:", e);
-        }
+        } catch (e) {}
       }
       return true;
     } else if (res.status === 401) {
       this.handleUnauthorized();
       return false;
     } else {
-      // Network/Server issue, preserve cached offline session
       this.sync_status = "offline";
       return true;
     }
   }
 
-  /**
-   * Handle 401 Unauthorized interceptor event
-   * Preserves unsynced local data, marks session as expired/reauth_required
-   */
   handleUnauthorized() {
     this.session_status = "reauth_required";
     this.sync_status = "reauth_required";
@@ -161,9 +158,6 @@ export class AuthStore {
     this.storage.setItem("pos_is_locked", "true");
   }
 
-  /**
-   * Accessors used by the Alpine UI and tests.
-   */
   get deviceName() {
     return this.terminal_name;
   }
@@ -172,25 +166,60 @@ export class AuthStore {
     return this.device_id;
   }
 
-  /**
-   * Check if active token has specific permission ability
-   */
   hasAbility(ability) {
     if (!this.abilities || !Array.isArray(this.abilities)) return false;
     return this.abilities.includes(ability) || this.abilities.includes("*");
   }
 
-  /**
-   * Online Login flow (POST /v1/auth/login)
-   */
-  async login({ email, password, terminal_name }) {
-    if (terminal_name) {
-      this.terminal_name = terminal_name;
-      this.storage.setItem("pos_device_name", terminal_name);
-    }
-
+  async activate_and_load_data() {
     if (!this.is_online) {
-      // Offline login unlock check against cached user credentials if present
+      return {
+        success: false,
+        status: 0,
+        message: "Terminal is offline.",
+      };
+    }
+    const payload = {
+      terminal_token: this.terminal_token,
+    };
+
+    let res = await this.client.activate_and_load_data(payload);
+    if (res.success === false && res.status === "pairing") {
+      this.clearLocalSession();
+      this.terminal_token = "";
+    }
+    if (res.success && res.status === "active") {
+      this.setup_store = true;
+      this.branches = res.branches || [];
+      this.stores = res.stores || [];
+      this.staffs = res.staffs || [];
+      localStorage.setItem("staffs", JSON.stringify(res.staffs || []));
+      localStorage.setItem("business", JSON.stringify(res.client || {}));
+      localStorage.setItem("terminal_name", res.terminal_name || "Terminal");
+      this.terminal_name = res.terminal_name || "Terminal";
+    }
+    return res;
+  }
+
+  async registerDevice({ code, is_safe, finger_print, client, runtime }) {
+    if (!this.is_online) {
+      return {
+        success: false,
+        status: 0,
+        message: "Terminal is offline.",
+      };
+    }
+    const payload = { code, is_safe, finger_print, client, runtime };
+    let res = await this.client.registerDevice(payload);
+    if (res.success && res.key) {
+      localStorage.setItem("terminal_token", res.key);
+      this.terminal_token = res.key;
+    }
+    return res;
+  }
+
+  async login({ email, password }) {
+    if (!this.is_online) {
       if (this.user && (this.user.email === email || !email)) {
         this.session_status = "authenticated";
         this.is_locked = false;
@@ -202,36 +231,18 @@ export class AuthStore {
         success: false,
         status: 0,
         message:
-          "Terminal is offline. Offline unlock is only available for the cached user.",
+          "Terminal is offline. Offline unlock only available for cached user.",
       };
     }
 
     const loginPayload = {
       email,
       password,
-      device_name: this.terminal_name,
+      terminal_token: this.terminal_token,
       abilities: ["pos:access", "pos:transactions", "pos:offline-sync"],
     };
 
     let res = await this.client.login(loginPayload);
-
-    const shouldRegisterDevice =
-      (!res.success &&
-        (res.status === 404 || res.status === 409 || res.status === 422) &&
-        /device|register|first user|not found/i.test(res.message || "")) ||
-      (!res.success &&
-        !this.registrationAttempted &&
-        (res.status === 0 || res.status === 401));
-
-    if (shouldRegisterDevice) {
-      this.registrationAttempted = true;
-      const regRes = await this.client.registerDevice(loginPayload);
-      if (regRes.success) {
-        res = regRes;
-      } else {
-        return regRes;
-      }
-    }
 
     if (res.success && res.data) {
       const { user, token, abilities } = res.data;
@@ -247,7 +258,6 @@ export class AuthStore {
       this.is_locked = false;
       this.is_registered = true;
 
-      // Cache locally
       this.storage.setItem("pos_auth_token", token);
       this.storage.setItem("pos_auth_user", JSON.stringify(user));
       this.storage.setItem(
@@ -263,18 +273,12 @@ export class AuthStore {
     return res;
   }
 
-  /**
-   * Lock terminal screen without clearing token/session
-   */
   lockTerminal() {
     this.is_locked = true;
     this.session_status = "locked";
     this.storage.setItem("pos_is_locked", "true");
   }
 
-  /**
-   * Unlock terminal using cached token/session
-   */
   unlockTerminal() {
     if (this.token && this.user && this.session_status === "locked") {
       this.is_locked = false;
@@ -286,9 +290,6 @@ export class AuthStore {
     return false;
   }
 
-  /**
-   * Logout Current Terminal (POST /v1/auth/logout)
-   */
   async logout() {
     if (this.is_online && this.token) {
       await this.client.logout();
@@ -297,9 +298,6 @@ export class AuthStore {
     return { success: true };
   }
 
-  /**
-   * Logout All Devices (POST /v1/auth/logout-all)
-   */
   async logoutAll() {
     if (this.is_online && this.token) {
       await this.client.logoutAll();
@@ -308,9 +306,6 @@ export class AuthStore {
     return { success: true };
   }
 
-  /**
-   * Clear local session token & cached profile
-   */
   clearLocalSession() {
     this.token = null;
     this.user = null;
@@ -322,13 +317,13 @@ export class AuthStore {
     this.storage.removeItem("pos_auth_user");
     this.storage.removeItem("pos_auth_abilities");
     this.storage.removeItem("pos_is_locked");
+    this.storage.removeItem("products");
+    this.storage.removeItem("terminal_token");
+    this.storage.removeItem("terminal_name");
 
     this.updatesync_status();
   }
 
-  /**
-   * Fetch active device sessions (GET /v1/auth/devices)
-   */
   async fetchDevices() {
     if (!this.is_online) {
       return {
@@ -343,9 +338,6 @@ export class AuthStore {
     return res;
   }
 
-  /**
-   * Revoke specific device (DELETE /v1/auth/devices/{tokenId})
-   */
   async revokeDevice(tokenId) {
     if (!this.is_online) {
       return {
